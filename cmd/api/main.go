@@ -5,8 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
-
-	"github.com/testtask/cmd/api/helpers"
+	"time"
 )
 
 type config struct {
@@ -22,8 +21,8 @@ type application struct {
 func main() {
 
 	config := &config{
-		port: helpers.GetenvInt("PORT", 4000),
-		env:  helpers.Getenv("ENV", "development"),
+		port: getEnvInt("PORT", 4000),
+		env:  getEnv("ENV", "development"),
 	}
 
 	app := &application{
@@ -32,10 +31,23 @@ func main() {
 	}
 
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", app.config.port),
-		Handler: app.routes(),
+		Addr:              fmt.Sprintf(":%d", app.config.port),
+		Handler:           app.routes(),
+		IdleTimeout:       time.Minute,
+		ReadHeaderTimeout: time.Second * 5,
+		ReadTimeout:       time.Second * 10,
+		WriteTimeout:      time.Second * 10,
 	}
+	shutdownErr := make(chan error, 1)
 
+	go func() {
+		app.logger.Printf("Server is running on port %d as %s environment", app.config.port, app.config.env)
+		err := srv.ListenAndServe()
+		if err != nil && err != http.ErrServerClosed {
+			shutdownErr <- err
+		}
+		close(shutdownErr)
+	}()
 	srv.ListenAndServe()
 
 }
