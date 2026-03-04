@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 )
 
@@ -49,5 +52,26 @@ func main() {
 		close(shutdownErr)
 	}()
 	srv.ListenAndServe()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	select {
+	case sig := <-quit:
+		app.logger.Printf("Received signal %s, initiating shutdown", sig)
+
+		cnx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := srv.Shutdown(cnx); err != nil {
+			app.logger.Printf("Error during shutdown: %v", err)
+		}
+		app.logger.Println("Server gracefully stopped")
+	case err := <-shutdownErr:
+		if err != nil {
+			app.logger.Printf("Server error: %v", err)
+		}
+	}
+	app.logger.Printf("stopped")
 
 }
