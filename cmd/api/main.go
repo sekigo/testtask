@@ -51,7 +51,6 @@ func main() {
 		}
 		close(shutdownErr)
 	}()
-	srv.ListenAndServe()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)

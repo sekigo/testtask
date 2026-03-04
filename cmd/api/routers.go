@@ -6,9 +6,11 @@ import (
 
 func (app *application) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("OK"))
-	})
+	mux.HandleFunc("POST /subscriptions", app.createSubscriptionHandler)
+	mux.HandleFunc("GET /subscriptions", app.listSubscriptionsHandler)
+	mux.HandleFunc("GET /subscriptions/{id}", app.getSubscriptionHandler)
+	mux.HandleFunc("DELETE /subscriptions/{id}", app.deleteSubscriptionHandler)
+	mux.HandleFunc("PATCH /subscriptions/{id}", app.updateSubscriptionHandler)
+
 	return mux
 }
